@@ -60,5 +60,6 @@ CREATE TABLE IF NOT EXISTS votes (
         REFERENCES room_members(room_id, user_id)
         ON DELETE CASCADE
 );
-
+ALTER TABLE tracks
+ADD COLUMN IF NOT EXISTS store_url TEXT;
 COMMIT;
