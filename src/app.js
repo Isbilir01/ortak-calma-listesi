@@ -1,3 +1,5 @@
+import { getMetrics } from "./utils/metrics.js";
+import { requireAuth } from "./middlewares/auth.middleware.js";
 import musicRoutes from "./routes/music.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import roomRoutes from "./routes/room.routes.js";
@@ -26,5 +28,9 @@ app.get("/api/health", (req, res) => {
         uptime: process.uptime()
     });
 });
-
+if (process.env.NODE_ENV === "development") {
+    app.get("/api/metrics", requireAuth, (req, res) => {
+        res.json(getMetrics());
+    });
+}
 export default app;

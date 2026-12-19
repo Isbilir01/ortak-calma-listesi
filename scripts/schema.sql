@@ -62,4 +62,38 @@ CREATE TABLE IF NOT EXISTS votes (
 );
 ALTER TABLE tracks
 ADD COLUMN IF NOT EXISTS store_url TEXT;
+
+ALTER TABLE rooms
+ADD COLUMN IF NOT EXISTS playlist_version BIGINT NOT NULL DEFAULT 0;
+
+CREATE OR REPLACE FUNCTION bump_playlist_version()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        UPDATE rooms
+        SET playlist_version = playlist_version + 1
+        WHERE id = OLD.room_id;
+
+        RETURN OLD;
+    END IF;
+
+    UPDATE rooms
+    SET playlist_version = playlist_version + 1
+    WHERE id = NEW.room_id;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS suggestions_version_trigger ON suggestions;
+
+CREATE TRIGGER suggestions_version_trigger
+AFTER INSERT OR DELETE ON suggestions
+FOR EACH ROW EXECUTE FUNCTION bump_playlist_version();
+
+DROP TRIGGER IF EXISTS votes_version_trigger ON votes;
+
+CREATE TRIGGER votes_version_trigger
+AFTER INSERT OR DELETE ON votes
+FOR EACH ROW EXECUTE FUNCTION bump_playlist_version();
 COMMIT;

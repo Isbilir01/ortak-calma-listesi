@@ -1,6 +1,8 @@
+import { readCache, writeCache } from "../services/cache.service.js";
 import pool from "../config/db.js";
-import { searchTracks, getTrackDetails } from "../services/music.service.js";
+import { searchTracks, getCachedTrackDetails } from "../services/music.service.js";
 export const searchMusic = async (req, res) => {
+    const start = performance.now();
     const { q } = req.query;
 
     if (
@@ -9,16 +11,36 @@ export const searchMusic = async (req, res) => {
         q.trim().length > 100
     ) {
         return res.status(400).json({
-            message: "Arama metni 2-100 karakter arasında olmalıdır."
+            message: "Geçersiz arama metni."
         });
     }
 
+    const query = q.trim().toLowerCase();
+    const cacheKey = `music:itunes:search:TR:${query}`;
+
     try {
-        const tracks = await searchTracks(q.trim());
+        const cached = await readCache(cacheKey);
+
+        let tracks = cached.data;
+        let apiCalls = 0;
+
+        if (cached.status !== "HIT") {
+            tracks = await searchTracks(query);
+            apiCalls = 1;
+
+            await writeCache(cacheKey, tracks, 86400);
+        }
+
+        res.set("X-Cache", cached.status);
 
         return res.status(200).json({
-            query: q,
+            query,
             count: tracks.length,
+            cache_status: cached.status,
+            response_time_ms: Number(
+                (performance.now() - start).toFixed(2)
+            ),
+            external_api_calls: apiCalls,
             tracks
         });
 
@@ -26,7 +48,7 @@ export const searchMusic = async (req, res) => {
         console.error(error.message);
 
         return res.status(503).json({
-            message: "Müzik servisi geçici olarak kullanılamıyor."
+            message: "Müzik servisine erişilemedi."
         });
     }
 };
@@ -60,7 +82,8 @@ export const importTrack = async (req, res) => {
         let track;
 
         try {
-            track = await getTrackDetails(externalId);
+            const details = await getCachedTrackDetails(externalId);
+            track = details.track;
         } catch (error) {
             return res.status(503).json({
                 message: "Harici müzik servisine erişilemedi."
@@ -102,6 +125,41 @@ export const importTrack = async (req, res) => {
 
         return res.status(500).json({
             message: "Şarkı kaydedilemedi."
+        });
+    }
+};
+
+export const getMusicDetails = async (req, res) => {
+    const start = performance.now();
+    const { externalId } = req.params;
+
+    if (!/^\d{1,18}$/.test(externalId)) {
+        return res.status(400).json({
+            message: "Geçersiz şarkı ID."
+        });
+    }
+
+    try {
+        const details = await getCachedTrackDetails(externalId);
+
+        if (!details.track) {
+            return res.status(404).json({
+                message: "Şarkı bulunamadı."
+            });
+        }
+
+        res.set("X-Cache", details.cache_status);
+
+        return res.status(200).json({
+            ...details,
+            response_time_ms: Number(
+                (performance.now() - start).toFixed(2)
+            )
+        });
+
+    } catch (error) {
+        return res.status(503).json({
+            message: "Müzik servisine erişilemedi."
         });
     }
 };

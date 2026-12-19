@@ -1,3 +1,5 @@
+import { recordExternalCall } from "../utils/metrics.js";
+import { readCache, writeCache } from "./cache.service.js";
 import { setTimeout as wait } from "node:timers/promises";
 
 let queue = Promise.resolve();
@@ -8,7 +10,7 @@ const requestItunes = (endpoint, params) => {
         await wait(Math.max(0, 3200 - (Date.now() - lastRequest)));
 
         lastRequest = Date.now();
-
+        recordExternalCall(endpoint);
         const response = await fetch(
             `https://itunes.apple.com/${endpoint}?${new URLSearchParams(params)}`,
             { signal: AbortSignal.timeout(8000) }
@@ -62,4 +64,29 @@ export const getTrackDetails = async (externalId) => {
     );
 
     return track ? formatTrack(track) : null;
+};
+
+export const getCachedTrackDetails = async (externalId) => {
+    const cacheKey = `music:itunes:track:TR:${externalId}`;
+    const cached = await readCache(cacheKey);
+
+    if (cached.status === "HIT") {
+        return {
+            track: cached.data,
+            cache_status: "HIT",
+            external_api_calls: 0
+        };
+    }
+
+    const track = await getTrackDetails(externalId);
+
+    if (track) {
+        await writeCache(cacheKey, track, 604800);
+    }
+
+    return {
+        track,
+        cache_status: cached.status,
+        external_api_calls: 1
+    };
 };
