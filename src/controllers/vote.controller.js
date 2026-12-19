@@ -49,7 +49,7 @@ export const castVote = async (req, res) => {
 export const removeVote = async (req, res) => {
     const roomId = Number(req.params.roomId);
     const suggestionId = Number(req.params.suggestionId);
-    const { userId } = req.body ?? {};
+    const userId = req.user.userId;
 
     const validId = (id) =>
         Number.isInteger(id) && id > 0 && id <= 2147483647;

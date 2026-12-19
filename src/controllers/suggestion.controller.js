@@ -2,7 +2,8 @@ import pool from "../config/db.js";
 
 export const suggestTrack = async (req, res) => {
     const roomId = Number(req.params.roomId);
-    const { trackId, userId } = req.body ?? {};
+    const { trackId } = req.body ?? {};
+    const userId = req.user.userId;
 
     const validId = (id) =>
         Number.isInteger(id) && id > 0 && id <= 2147483647;
@@ -61,6 +62,20 @@ export const getRankedPlaylist = async (req, res) => {
     }
 
     try {
+        // Oda üyeliği kontrolü
+        const membership = await pool.query(
+            `SELECT 1 FROM room_members
+             WHERE room_id = $1 AND user_id = $2`,
+            [roomId, req.user.userId]
+        );
+
+        if (membership.rowCount === 0) {
+            return res.status(403).json({
+                message: "Bu odanın üyesi değilsiniz."
+            });
+        }
+
+        // Şarkıları oy sayılarına göre sırala
         const result = await pool.query(
             `SELECT
                 s.id AS suggestion_id,

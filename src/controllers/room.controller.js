@@ -2,7 +2,8 @@ import pool from "../config/db.js";
 import { randomBytes } from "node:crypto";
 
 export const createRoom = async (req, res) => {
-    const { name, ownerId } = req.body ?? {};
+    const { name } = req.body ?? {};
+    const ownerId = req.user.userId;
 
     if (
         typeof name !== "string" ||
@@ -71,7 +72,8 @@ export const createRoom = async (req, res) => {
 };
 
 export const joinRoom = async (req, res) => {
-    const { joinCode, userId } = req.body ?? {};
+    const { joinCode } = req.body ?? {};
+    const userId = req.user.userId;
 
     if (
         typeof joinCode !== "string" ||
