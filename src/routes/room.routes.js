@@ -1,0 +1,32 @@
+import { Router } from "express";
+
+import {
+    createRoom,
+    joinRoom
+} from "../controllers/room.controller.js";
+
+import {
+    suggestTrack,
+    getRankedPlaylist
+} from "../controllers/suggestion.controller.js";
+
+import {
+    castVote,
+    removeVote
+} from "../controllers/vote.controller.js";
+
+const router = Router();
+
+router.post("/", createRoom);
+
+router.post("/join", joinRoom);
+
+router.post("/:roomId/suggestions", suggestTrack);
+
+router.post("/:roomId/suggestions/:suggestionId/votes", castVote);
+
+router.get("/:roomId/playlist", getRankedPlaylist);
+
+router.delete("/:roomId/suggestions/:suggestionId/votes", removeVote);
+
+export default router;

@@ -21,6 +21,8 @@
   },
   "homepage": "https://github.com/Isbilir01/ortak-calma-listesi#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   }
 }
