@@ -8,6 +8,7 @@ export const createRoom = async (req, res) => {
     if (
         typeof name !== "string" ||
         !name.trim() ||
+        /[<>\u0000-\u001F\u007F]/.test(name) ||
         name.trim().length > 100 ||
         !Number.isInteger(ownerId) ||
         ownerId <= 0 ||
@@ -53,7 +54,7 @@ export const createRoom = async (req, res) => {
 
     } catch (error) {
         if (client) {
-            await client.query("ROLLBACK").catch(() => {});
+            await client.query("ROLLBACK").catch(() => { });
         }
 
         if (error.code === "23503") {

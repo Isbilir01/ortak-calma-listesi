@@ -1,3 +1,6 @@
+import { notFound, errorHandler } from "./middlewares/error.middleware.js";
+import cors from "cors";
+import helmet from "helmet";
 import { getMetrics } from "./utils/metrics.js";
 import { requireAuth } from "./middlewares/auth.middleware.js";
 import musicRoutes from "./routes/music.routes.js";
@@ -8,7 +11,32 @@ import express from "express";
 
 const app = express();
 
-app.use(express.json());
+app.disable("x-powered-by");
+
+app.use(helmet({
+    ...(process.env.NODE_ENV === "development" && {
+        strictTransportSecurity: false,
+        contentSecurityPolicy: {
+            directives: {
+                "upgrade-insecure-requests": null
+            }
+        }
+    })
+}));
+
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    exposedHeaders: ["X-Cache"]
+}));
+
+app.use(express.json({ limit: "16kb" }));
 app.use("/api/music", musicRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
@@ -33,4 +61,8 @@ if (process.env.NODE_ENV === "development") {
         res.json(getMetrics());
     });
 }
+
+app.use(notFound);
+app.use(errorHandler);
+
 export default app;

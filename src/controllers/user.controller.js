@@ -16,8 +16,7 @@ export const createUser = async (req, res) => {
         }
 
         if (
-            username.trim().length < 3 ||
-            username.trim().length > 50 ||
+            !/^[\p{L}\p{N}_-]{3,50}$/u.test(username.trim()) ||
             email.length > 255 ||
             !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
             password.length < 8 ||

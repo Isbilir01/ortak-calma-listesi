@@ -1,3 +1,4 @@
+import { voteLimiter } from "../middlewares/rateLimit.middleware.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { Router } from "express";
 
@@ -25,10 +26,10 @@ router.post("/join", joinRoom);
 
 router.post("/:roomId/suggestions", suggestTrack);
 
-router.post("/:roomId/suggestions/:suggestionId/votes", castVote);
+router.post("/:roomId/suggestions/:suggestionId/votes", voteLimiter, castVote);
 
 router.get("/:roomId/playlist", getRankedPlaylist);
 
-router.delete("/:roomId/suggestions/:suggestionId/votes", removeVote);
+router.delete("/:roomId/suggestions/:suggestionId/votes", voteLimiter, removeVote);
 
 export default router;

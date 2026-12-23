@@ -1,16 +1,25 @@
-import { recordExternalCall } from "../utils/metrics.js";
-import { readCache, writeCache } from "./cache.service.js";
 import { setTimeout as wait } from "node:timers/promises";
+import { readCache, writeCache } from "./cache.service.js";
+import { recordExternalCall } from "../utils/metrics.js";
 
 let queue = Promise.resolve();
 let lastRequest = 0;
+let pendingRequests = 0;
 
 const requestItunes = (endpoint, params) => {
+    if (pendingRequests >= 5) {
+        return Promise.reject(new Error("API istek kuyruğu dolu."));
+    }
+
+    pendingRequests++;
+
     const task = queue.then(async () => {
         await wait(Math.max(0, 3200 - (Date.now() - lastRequest)));
 
         lastRequest = Date.now();
+
         recordExternalCall(endpoint);
+
         const response = await fetch(
             `https://itunes.apple.com/${endpoint}?${new URLSearchParams(params)}`,
             { signal: AbortSignal.timeout(8000) }
@@ -25,7 +34,9 @@ const requestItunes = (endpoint, params) => {
 
     queue = task.catch(() => {});
 
-    return task;
+    return task.finally(() => {
+        pendingRequests--;
+    });
 };
 
 const formatTrack = (track) => ({
